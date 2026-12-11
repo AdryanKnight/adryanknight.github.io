@@ -1,0 +1,166 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Algorithms and Data Structures — Corner Grocer | Adryan Knight</title><link rel="stylesheet" href="style.css"><header><h1>Adryan Knight</h1>Computer Science Portfolio · CS 499</header><nav aria-label="Portfolio navigation"><a href="index.html">Self-assessment</a> <a href="code-review.html">Code review</a> <a href="software.html">Software</a> <a href="algorithms.html">Algorithms</a> <a href="databases.html">Databases</a> <a href="outcomes.html">Outcomes</a></nav><main><h1>Algorithms and Data Structures — Corner Grocer</h1><article><h2>Artifact and selection</h2><p>Corner Grocer was created in April 2025 for CS 210. It counts grocery purchases and provides item lookup, frequency listings and a histogram. It was selected to demonstrate how a data structure affects performance and user experience.</p></article><article><h2>Enhancement and justification</h2><p>The original std::map was replaced with std::unordered_map in a reusable GroceryTracker class. For n records and u unique products, loading changes from O(n log u) to expected O(n), and lookup changes from O(log u) to expected O(1). Worst-case hash lookup is O(u). Explicit sorting costs O(u log u) and restores alphabetical reports and frequency ranking with alphabetical tie breaks. Both structures use O(u) storage. Normalization, multiword names, line-based input and checked file operations improve reliability.</p></article><article><h2>Reflection and outcomes</h2><p>The main trade-off is losing the naturally sorted order of the original map. Sorting only for reports preserves the expected lookup advantage. The C++17 test executable passed in final verification, covering normalization, missing items, ranking, backup and missing-file behavior. No timing benchmark was performed. Outcomes 2, 3 and 4 are supported by documentation, complexity analysis and implementation; outcome 5 is partially supported by defensive input handling, and outcome 1 by maintainable interfaces rather than direct collaboration evidence. The earlier narrative identified instructor feedback as a future step; no feedback was supplied for this revision.</p></article><p><a href="documents/algorithms.docx">Word document</a></p><article><h2>Original source</h2><ul><li><a href="artifacts/grocery/original/CornerGrocer.cpp">CornerGrocer.cpp</a></li></ul></article><article><h2>Enhanced source</h2><ul><li><a href="artifacts/grocery/enhanced/CornerGrocer.cpp">CornerGrocer.cpp</a></li><li><a href="artifacts/grocery/enhanced/GroceryTracker.h">GroceryTracker.h</a></li><li><a href="artifacts/grocery/enhanced/tests.cpp">tests.cpp</a></li><li><a href="artifacts/grocery/enhanced/README.md">README.md</a></li></ul></article><article><h2>Original code excerpt: CornerGrocer.cpp</h2><pre>#include &lt;iostream&gt;
+#include &lt;fstream&gt;
+#include &lt;map&gt;
+#include &lt;string&gt;
+#include &lt;iomanip&gt;
+
+using namespace std;
+
+// Class for item frequency tracking
+class GroceryTracker {
+private:
+    map&lt;string, int&gt; itemFrequency;
+
+public:
+    // Constructor reads input file and builds the frequency map
+    GroceryTracker(const string&amp; inputFile) {
+        ifstream inFile(inputFile);
+        string item;
+
+        if (!inFile) {
+            cerr &lt;&lt; &quot;Error opening input file.&quot; &lt;&lt; endl;
+            exit(1);
+        }
+
+        while (inFile &gt;&gt; item) {
+            ++itemFrequency[item];
+        }
+
+        inFile.close();
+        saveFrequencyData(&quot;frequency.dat&quot;);
+    }
+
+    // Save frequency data to a backup file
+    void saveFrequencyData(const string&amp; filename) {
+        ofstream outFile(filename);
+
+        for (const auto&amp; pair : itemFrequency) {
+            outFile &lt;&lt; pair.first &lt;&lt; &quot; &quot; &lt;&lt; pair.second &lt;&lt; endl;
+        }
+
+        outFile.close();
+    }
+
+    // Returns the frequency of a specific item
+    int getItemFrequency(const string&amp; item) const {
+        auto it = itemFrequency.find(item);
+        return (it != itemFrequency.end()) ? it-&gt;second : 0;
+    }
+
+    // Prints all items with their frequencies
+    void printFrequencies() const {
+        for (const auto&amp; pair : itemFrequency) {
+            cout &lt;&lt; pair.first &lt;&lt; &quot; &quot; &lt;&lt; pair.second &lt;&lt; endl;
+        }
+    }
+
+    // Prints histogram of item frequencies
+    void printHistogram() const {
+        for (const auto&amp; pair : itemFrequency) {
+            cout &lt;&lt; setw(12) &lt;&lt; left &lt;&lt; pair.first &lt;&lt; &quot; &quot;;
+            for (int i = 0; i &lt; pair.second; ++i) {
+                cout &lt;&lt; &quot;*&quot;;
+            }
+            cout &lt;&lt; endl;
+        }
+    }
+};
+
+// Display menu
+void displayMenu() {
+    cout &lt;&lt; &quot;\nCorner Grocer Item Tracker&quot; &lt;&lt; endl;
+    cout &lt;&lt; &quot;1. Search for item frequency&quot; &lt;&lt; endl;
+    cout &lt;&lt; &quot;2. Print all items with frequency&quot; &lt;&lt; endl;
+    cout &lt;&lt; &quot;3. Print histogram of all items&quot; &lt;&lt; endl;
+    cout &lt;&lt; &quot;4. Exit&quot; &lt;&lt; endl;
+    cout &lt;&lt; &quot;Enter your choice: &quot;;
+}
+
+int main() {
+    GroceryTracker tracker(&quot;CS210_Project_Three_Input_File.txt&quot;);
+    int choice;
+    string searchItem;
+
+    do {
+        displayMenu();
+        cin &gt;&gt; choice;
+
+        switch (choice) {
+        case 1:
+            cout &lt;&lt; &quot;Enter item to search: &quot;;
+            cin &gt;&gt; searchItem;
+            cout &lt;&lt; searchItem &lt;&lt; &quot; was purchased &quot; &lt;&lt; tracker.getItemFrequency(searchItem) &lt;&lt; &quot; times.&quot; &lt;&lt; endl;
+            break;
+        case 2:
+            tracker.printFrequencies();
+            break;
+        case 3:
+            tracker.printHistogram();
+            break;
+        case 4:
+            cout &lt;&lt; &quot;Exiting program.&quot; &lt;&lt; endl;
+            break;
+        default:
+            cout &lt;&lt; &quot;Invalid option. Please try again.&quot; &lt;&lt; endl;
+        }
+    } while (choice != 4);
+
+    return 0;
+}</pre></article><article><h2>Enhanced code excerpt: GroceryTracker.h</h2><pre>#ifndef GROCERY_TRACKER_H
+#define GROCERY_TRACKER_H
+#include &lt;algorithm&gt;
+#include &lt;cctype&gt;
+#include &lt;fstream&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+#include &lt;unordered_map&gt;
+#include &lt;utility&gt;
+#include &lt;vector&gt;
+
+class GroceryTracker {
+    std::unordered_map&lt;std::string, int&gt; counts_;
+    static std::string normalize(std::string value) {
+        auto nonspace = [](unsigned char c) { return !std::isspace(c); };
+        value.erase(value.begin(), std::find_if(value.begin(), value.end(), nonspace));
+        value.erase(std::find_if(value.rbegin(), value.rend(), nonspace).base(), value.end());
+        std::transform(value.begin(), value.end(), value.begin(),
+                       [](unsigned char c) { return static_cast&lt;char&gt;(std::tolower(c)); });
+        return value;
+    }
+public:
+    explicit GroceryTracker(const std::string&amp; path) {
+        std::ifstream file(path);
+        if (!file) throw std::runtime_error(&quot;Cannot open input file: &quot; + path);
+        std::string item;
+        while (std::getline(file, item)) {
+            item = normalize(item);
+            if (!item.empty()) ++counts_[item];
+        }
+        if (file.bad()) throw std::runtime_error(&quot;Error reading input file: &quot; + path);
+    }
+    int frequency(const std::string&amp; item) const {
+        auto it = counts_.find(normalize(item));
+        return it == counts_.end() ? 0 : it-&gt;second;
+    }
+    std::vector&lt;std::pair&lt;std::string, int&gt;&gt; alphabetical() const {
+        std::vector&lt;std::pair&lt;std::string, int&gt;&gt; result(counts_.begin(), counts_.end());
+        std::sort(result.begin(), result.end());
+        return result;
+    }
+    std::vector&lt;std::pair&lt;std::string, int&gt;&gt; ranked() const {
+        auto result = alphabetical();
+        std::sort(result.begin(), result.end(), [](const auto&amp; a, const auto&amp; b) {
+            return a.second != b.second ? a.second &gt; b.second : a.first &lt; b.first;
+        });
+        return result;
+    }
+    void saveBackup(const std::string&amp; path) const {
+        std::ofstream out(path);
+        if (!out) throw std::runtime_error(&quot;Cannot write backup: &quot; + path);
+        for (const auto&amp; item : alphabetical()) out &lt;&lt; item.first &lt;&lt; &#x27; &#x27; &lt;&lt; item.second &lt;&lt; &#x27;\n&#x27;;
+        if (!out) throw std::runtime_error(&quot;Error writing backup: &quot; + path);
+    }
+    std::size_t uniqueItems() const { return counts_.size(); }
+};
+#endif
+</pre></article></main><footer>Southern New Hampshire University · Computer Science</footer></html>

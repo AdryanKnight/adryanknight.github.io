@@ -1,0 +1,2 @@
+# CS 499 portfolio
+Publish this directory at the root of adryanknight.github.io using GitHub Pages (main branch, root). Open index.html locally to preview. Original public copies contain redactions of classroom credentials and notebook outputs; keep the untouched originals privately for course submission. Written review is not an approved substitute for the required video. No live database or browser integration was verified. Review all personal reflections and instructor feedback before submitting.

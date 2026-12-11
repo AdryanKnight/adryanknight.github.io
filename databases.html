@@ -1,0 +1,95 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Databases — Grazioso Salvare | Adryan Knight</title><link rel="stylesheet" href="style.css"><header><h1>Adryan Knight</h1>Computer Science Portfolio · CS 499</header><nav aria-label="Portfolio navigation"><a href="index.html">Self-assessment</a> <a href="code-review.html">Code review</a> <a href="software.html">Software</a> <a href="algorithms.html">Algorithms</a> <a href="databases.html">Databases</a> <a href="outcomes.html">Outcomes</a></nav><main><h1>Databases — Grazioso Salvare</h1><article><h2>Artifact and selection</h2><p>The CS 340 animal shelter dashboard was created during the computer science program and enhanced in November 2026. It uses Python, MongoDB and Dash to help identify animals for rescue categories. It was selected to demonstrate database access, filtering, and the relationship between stored data and user-facing decisions.</p></article><article><h2>Enhancement and justification</h2><p>The enhanced database layer reads credentials from the environment, validates allowed fields and operators, raises explicit database errors, excludes internal identifiers from read results, and defaults updates and deletes to one document. A separate query builder defines three rescue categories using sex, age and breed criteria. The benchmark creates a compound index on animal type, sex and age, then compares forced collection scans with indexed queries using executionStats. Equality fields precede the range field; case-insensitive breed substring matching remains a residual filter. Indexes increase storage and write costs.</p></article><article><h2>Reflection and outcomes</h2><p>Three Python query tests passed in final verification. The live database, dashboard and benchmark were not run, so no measured speedup is claimed. The challenge is balancing query flexibility with safe operations and clear error reporting. Outcomes 1 and 2 are partially supported by decision-oriented filters and documentation; outcomes 3 and 4 by query design and evaluation tooling; outcome 5 by credential handling and validation. Least-privilege accounts, pagination and integration tests remain next steps. Instructor feedback was not available for this revision. Public original copies have credentials redacted; this is a publication safety change, not an original milestone enhancement.</p></article><p><a href="documents/databases.docx">Word document</a></p><article><h2>Original source</h2><ul><li><a href="artifacts/database/original/ProjectTwoDashboard.ipynb">ProjectTwoDashboard.ipynb</a></li><li><a href="artifacts/database/original/CRUD_Python_Module.py">CRUD_Python_Module.py</a></li><li><a href="artifacts/database/original/animal_shelter.py">animal_shelter.py</a></li></ul></article><article><h2>Enhanced source</h2><ul><li><a href="artifacts/database/enhanced/ProjectTwoDashboard.ipynb">ProjectTwoDashboard.ipynb</a></li><li><a href="artifacts/database/enhanced/benchmark.py">benchmark.py</a></li><li><a href="artifacts/database/enhanced/queries.py">queries.py</a></li><li><a href="artifacts/database/enhanced/animal_shelter.py">animal_shelter.py</a></li><li><a href="artifacts/database/enhanced/test_queries.py">test_queries.py</a></li></ul></article><article><h2>Original code excerpt: animal_shelter.py</h2><pre>&quot;&quot;&quot;
+animal_shelter.py
+CRUD module for the Grazioso Salvare (AAC) MongoDB database.
+&quot;&quot;&quot;
+
+from typing import Any, Dict, List, Optional
+from pymongo import MongoClient
+from pymongo.collection import Collection
+from pymongo.errors import PyMongoError
+
+
+class AnimalShelter:
+    &quot;&quot;&quot;CRUD operations for an animal collection in MongoDB.&quot;&quot;&quot;
+
+    def __init__(
+        self,
+        username: str,
+        password: str,
+        host: str = &quot;localhost&quot;,
+        port: int = 27017,
+        db_name: str = &quot;aac&quot;,
+        collection_name: str = &quot;animals&quot;,
+        auth_db: str = &quot;aac&quot;,
+    ) -&gt; None:
+        uri = f&quot;mongodb://{username}:{password}@{host}:{port}/?authSource={auth_db}&quot;
+        try:
+            self.client: MongoClient = MongoClient(uri)
+            self.database = self.client[db_name]
+            self.collection: Collection = self.database[collection_name]
+        except PyMongoError as e:
+            raise RuntimeError(f&quot;Database connection failed: {e}&quot;) from e
+
+    def create(self, data: Dict[str, Any]) -&gt; bool:
+        if not isinstance(data, dict) or not data:
+            return False
+        try:
+            result = self.collection.insert_one(data)
+            return result.acknowledged
+        except PyMongoError:
+            return False
+
+    def read(self, query: Optional[Dict[str, Any]] = None) -&gt; List[Dict[str, Any]]:
+        if query is None:
+            query = {}
+        if not isinstance(query, dict):
+            return []
+        try:
+            return list(self.collection.find(query))
+        except PyMongoError:
+            return []
+
+    def update(self, query: Dict[str, Any], update_data: Dict[str, Any], many: bool = True) -&gt; int:
+        if not isinstance(query, dict) or not query:
+            return 0
+        if not isinstance(update_data, dict) or not update_data:
+            return 0
+        try:
+            update_doc = {&quot;$set&quot;: update_data}
+            if many:
+                result = self.collection.update_many(query, update_doc)
+            else:
+                result = self.collection.update_one(query, update_doc)
+            return int(result.modified_count)
+        except PyMongoError:
+            return 0
+
+    def delete(self, query: Dict[str, Any], many: bool = True) -&gt; int:
+        if not isinstance(query, dict) or not query:
+            return 0
+        try:
+            if many:
+                result = self.collection.delete_many(query)
+            else:
+                result = self.collection.delete_one(query)
+            return int(result.deleted_count)
+        except PyMongoError:
+            return 0
+</pre></article><article><h2>Enhanced code excerpt: queries.py</h2><pre>import re
+
+FILTERS = {
+    &#x27;Water Rescue&#x27;: (&#x27;Intact Female&#x27;, 26, 156, [&#x27;Labrador Retriever&#x27;, &#x27;Chesapeake Bay Retriever&#x27;, &#x27;Newfoundland&#x27;]),
+    &#x27;Mountain or Wilderness Rescue&#x27;: (&#x27;Intact Male&#x27;, 26, 156, [&#x27;German Shepherd&#x27;, &#x27;Alaskan Malamute&#x27;, &#x27;Old English Sheepdog&#x27;, &#x27;Siberian Husky&#x27;, &#x27;Rottweiler&#x27;]),
+    &#x27;Disaster or Individual Tracking&#x27;: (&#x27;Intact Male&#x27;, 20, 300, [&#x27;Doberman Pinscher&#x27;, &#x27;German Shepherd&#x27;, &#x27;Golden Retriever&#x27;, &#x27;Bloodhound&#x27;, &#x27;Rottweiler&#x27;])
+}
+
+def build_filter_query(value):
+    if value == &#x27;Reset&#x27;:
+        return {}
+    if value not in FILTERS:
+        raise ValueError(&#x27;Unknown rescue filter&#x27;)
+    sex, low, high, breeds = FILTERS[value]
+    return {&#x27;animal_type&#x27;: &#x27;Dog&#x27;, &#x27;sex_upon_outcome&#x27;: sex,
+            &#x27;age_upon_outcome_in_weeks&#x27;: {&#x27;$gte&#x27;: low, &#x27;$lte&#x27;: high},
+            &#x27;$or&#x27;: [{&#x27;breed&#x27;: {&#x27;$regex&#x27;: re.escape(b), &#x27;$options&#x27;: &#x27;i&#x27;}} for b in breeds]}
+</pre></article></main><footer>Southern New Hampshire University · Computer Science</footer></html>

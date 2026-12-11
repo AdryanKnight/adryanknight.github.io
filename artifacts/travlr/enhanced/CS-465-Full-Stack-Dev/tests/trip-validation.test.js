@@ -1,0 +1,12 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { validateTrip, validateCode } = require('../app_api/utils/trip-validation');
+const valid = { code:'GALR210214',name:'Gale Reef',length:'4 nights',start:'2021-02-14T08:00:00Z',resort:'Emerald Bay',perPerson:'799.00',image:'reef1.jpg',description:'Trip description' };
+test('accepts complete trip', () => { const r=validateTrip(valid); assert.equal(r.error,undefined); assert.ok(r.value.start instanceof Date); });
+test('rejects missing required fields', () => assert.match(validateTrip({code:'ABC'}).error,/required/));
+test('rejects unknown fields', () => assert.match(validateTrip({...valid,isAdmin:true}).error,/Unknown/));
+test('rejects invalid dates', () => assert.match(validateTrip({...valid,start:'tomorrow'}).error,/date/));
+test('accepts partial updates', () => assert.deepEqual(validateTrip({name:'New name'},{partial:true}).value,{name:'New name'}));
+test('rejects empty partial updates', () => assert.match(validateTrip({},{partial:true}).error,/At least/));
+test('rejects invalid trip code', () => assert.equal(validateCode('bad code!'),false));
+test('rejects non-string values', () => assert.match(validateTrip({...valid,name:42}).error,/string/));

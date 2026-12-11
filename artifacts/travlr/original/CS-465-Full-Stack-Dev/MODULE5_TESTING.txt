@@ -1,0 +1,17 @@
+CS 465 Module Five REST API testing
+
+Start MongoDB, then run:
+  npm install
+  npm run seed
+  npm start
+
+Postman GET tests:
+  http://localhost:3000/api/trips
+  http://localhost:3000/api/trips/DAWR210315
+  http://localhost:3000/api/trips/INVALID
+
+Expected results:
+  /api/trips returns HTTP 200 and a JSON array of all trips.
+  /api/trips/DAWR210315 returns HTTP 200 and one JSON trip object.
+  /api/trips/INVALID returns HTTP 404 and {"message":"Trip not found"}.
+  /travel renders the trip collection retrieved through the REST API.

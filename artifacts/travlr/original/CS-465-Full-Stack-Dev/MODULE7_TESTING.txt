@@ -1,0 +1,22 @@
+CS 465 Module Seven - Security Testing Notes
+
+Security layer implemented:
+- User schema stores salted PBKDF2 password hashes (no plaintext passwords).
+- POST /api/register creates users and returns a JWT.
+- POST /api/login authenticates with Passport Local and returns a JWT.
+- POST /api/trips, PUT /api/trips/:tripCode, and DELETE /api/trips/:tripCode require a Bearer JWT.
+- Angular admin SPA includes an HTML login form, route guard, logout button, token storage, and an HTTP interceptor that adds the Bearer token to API calls.
+
+Postman test sequence:
+1. POST http://localhost:3000/api/register
+   Body (raw JSON):
+   {"name":"Adryan Knight","email":"admin@travlr.com","password":"REPLACE_WITH_TEST_PASSWORD"}
+2. POST http://localhost:3000/api/login
+   Body (raw JSON):
+   {"email":"admin@travlr.com","password":"REPLACE_WITH_TEST_PASSWORD"}
+3. Copy the token returned by login.
+4. Verify POST/PUT/DELETE trip requests without Authorization return HTTP 401.
+5. Add Authorization: Bearer <token> and verify protected CRUD methods succeed.
+6. Start the admin SPA, open /login, sign in with the registered account, and verify Add/Edit/Delete trip features are enabled.
+
+Important: Set JWT_SECRET in production. The fallback secret in this classroom project is only for local development.

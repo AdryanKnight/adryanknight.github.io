@@ -1,0 +1,18 @@
+<section class="admin-panel login-panel">
+  <h1>Administrator Login</h1>
+  <p>Sign in to add, edit, or delete Travlr trips.</p>
+  <div *ngIf="error" class="alert alert-danger">{{error}}</div>
+  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+    <div class="mb-3">
+      <label class="form-label" for="email">Email</label>
+      <input id="email" class="form-control" type="email" formControlName="email">
+      <div class="text-danger" *ngIf="submitted && f.email.invalid">Enter a valid email address.</div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="password">Password</label>
+      <input id="password" class="form-control" type="password" formControlName="password">
+      <div class="text-danger" *ngIf="submitted && f.password.invalid">Password is required.</div>
+    </div>
+    <button class="btn btn-primary" type="submit">Log In</button>
+  </form>
+</section>

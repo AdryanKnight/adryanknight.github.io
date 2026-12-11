@@ -1,0 +1,8 @@
+test_filters (test_queries.QueryTests.test_filters) ... ok
+test_invalid (test_queries.QueryTests.test_invalid) ... ok
+test_reset (test_queries.QueryTests.test_reset) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK

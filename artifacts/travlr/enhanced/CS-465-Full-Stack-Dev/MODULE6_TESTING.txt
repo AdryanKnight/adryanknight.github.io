@@ -1,0 +1,28 @@
+CS 465 Module Six - Travlr Getaways SPA
+Author: Adryan Knight
+
+Implemented:
+- Angular standalone SPA in app_admin
+- Trip listing and reusable trip card components
+- Trip data service connected to the Express REST API
+- Add-trip and edit-trip reactive forms
+- GET, POST, PUT, and DELETE API routes/controllers
+- Browser-to-API proxy for Angular development
+
+Run instructions:
+1. Start MongoDB.
+2. From the project root, run: npm start
+3. In a second terminal, run:
+   cd app_admin
+   npm install
+   npm start
+4. Open http://localhost:4200
+
+Postman endpoints:
+GET    http://localhost:3000/api/trips
+GET    http://localhost:3000/api/trips/{tripCode}
+POST   http://localhost:3000/api/trips
+PUT    http://localhost:3000/api/trips/{tripCode}
+DELETE http://localhost:3000/api/trips/{tripCode}
+
+The Angular application uses /api through proxy.conf.json while ng serve is running.

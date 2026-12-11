@@ -1,0 +1,3 @@
+<div class="d-flex justify-content-between align-items-center mb-4"><div><h1>Trip Listing</h1><p class="text-muted mb-0">Add, edit, and review Travlr Getaways trips.</p></div><button class="btn btn-success" (click)="addTrip()">Add Trip</button></div>
+<div *ngIf="loading" class="alert alert-info">Loading trips...</div><div *ngIf="error" class="alert alert-danger">{{error}}</div>
+<div class="row g-4"><div class="col-12 col-md-6 col-lg-4" *ngFor="let trip of trips"><app-trip-card [trip]="trip" (deleted)="remove($event)"></app-trip-card></div></div>
